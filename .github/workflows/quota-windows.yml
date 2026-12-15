@@ -1,0 +1,61 @@
+name: Codex Quota Windows
+on:
+  push:
+    branches: [quota-windows]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 340
+    env:
+      LIBSQLITE3_FLAGS: SQLITE_DISABLE_INTRINSIC
+      CARGO_PROFILE_RELEASE_LTO: "off"
+      CARGO_BUILD_JOBS: "2"
+      CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          repository: openai/codex
+          ref: 50c90d2e9294930c2a5ee77eb106498f1e2a096e
+          persist-credentials: false
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          path: customization
+          persist-credentials: false
+      - name: Apply 5h patch
+        shell: bash
+        run: |
+          set -eu
+          git -C customization show HEAD:quota.patch > "$RUNNER_TEMP/quota.patch"
+          git apply --check "$RUNNER_TEMP/quota.patch"
+          git apply "$RUNNER_TEMP/quota.patch"
+          grep -q status_line_provider codex-rs/core/config.schema.json
+      - uses: dtolnay/rust-toolchain@d124f86f28ff42855784ff3319f48ac182c248f8
+        with:
+          toolchain: 1.99.1
+          targets: x86_64-pc-windows-msvc
+      - uses: ./.github/actions/setup-rusty-v8
+        with:
+          target: x86_64-pc-windows-msvc
+      - uses: ./.github/actions/setup-msvc-env
+        with:
+          target: x86_64-pc-windows-msvc
+      - name: Build and check Windows binaries
+        working-directory: codex-rs
+        shell: pwsh
+        run: |
+          $names = 'codex','codex-app-server','codex-exec-server','codex-command-runner','codex-code-mode-host','codex-responses-api-proxy','codex-windows-sandbox-service','codex-windows-sandbox-setup'
+          $bins = foreach ($name in $names) { '--bin', $name }
+          cargo build --locked --release --target x86_64-pc-windows-msvc @bins
+          if ($LASTEXITCODE) { throw 'Build failed' }
+          $out = New-Item -ItemType Directory "$env:GITHUB_WORKSPACE/dist"
+          foreach ($name in $names) { Copy-Item "target/x86_64-pc-windows-msvc/release/$name.exe" $out.FullName }
+          if ((& "$out/codex.exe" --version) -ne 'codex-cli 0.177.4') { throw 'Unexpected version' }
+          Copy-Item ../LICENSE,../customization/quota.patch $out.FullName
+      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        with:
+          name: codex-quota-windows
+          path: dist/
+          if-no-files-found: error

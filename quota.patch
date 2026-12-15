@@ -1,0 +1,26 @@
+diff --git a/codex-rs/tui/src/chatwidget/rate_limits.rs b/codex-rs/tui/src/chatwidget/rate_limits.rs
+index ccddb67..8b787e8 100644
+--- a/codex-rs/tui/src/chatwidget/rate_limits.rs
++++ b/codex-rs/tui/src/chatwidget/rate_limits.rs
+@@ -61,7 +61,9 @@ impl RateLimitWarningState {
+                 }
+                 self.secondary_index += 1;
+             }
+-            if let Some(threshold) = highest_secondary {
++            if let Some(threshold) = highest_secondary
++                && !secondary_window_minutes.is_some_and(|minutes| is_approximate_window(minutes, 300))
++            {
+                 let limit_label =
+                     limit_label_for_window(secondary_window_minutes, /*is_secondary*/ true);
+                 let remaining_percent = 100.0 - threshold;
+@@ -87,7 +89,9 @@ impl RateLimitWarningState {
+                 }
+                 self.primary_index += 1;
+             }
+-            if let Some(threshold) = highest_primary {
++            if let Some(threshold) = highest_primary
++                && !primary_window_minutes.is_some_and(|minutes| is_approximate_window(minutes, 300))
++            {
+                 let limit_label =
+                     limit_label_for_window(primary_window_minutes, /*is_secondary*/ false);
+                 let remaining_percent = 100.0 - threshold;
