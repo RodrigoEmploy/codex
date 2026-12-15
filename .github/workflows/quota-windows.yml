@@ -25,7 +25,7 @@ jobs:
         with:
           path: customization
           persist-credentials: false
-      - name: Apply 5h patch
+      - name: Apply 5h and weekly patch
         shell: bash
         run: |
           set -eu
