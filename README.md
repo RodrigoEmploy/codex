@@ -1,3 +1,32 @@
+# Codex Quota for Windows
+
+Independent, unofficial fork maintained by [RodrigoEmploy](https://github.com/RodrigoEmploy).
+Based on [OpenAI Codex 0.178.0](https://github.com/openai/codex/tree/1009efd55b938f3e7c7e04d2ca19e4e54b2d389d), Apache-2.0.
+OpenAI does not publish or sign this fork.
+
+The terminal UI suppresses advance usage warnings for five-hour and weekly
+windows in the composer and history. Account limits, hard stops and /status
+remain in effect. Check /status manually to avoid surprises. Custom status
+line providers still require separate configuration.
+
+## Windows x64 preview
+
+[Code signing policy](CODE_SIGNING.md) ? [Source](https://github.com/RodrigoEmploy/codex/tree/quota-release-178-r2)
+
+Preview builds are unsigned. No signed release is available. Keep Windows
+protections enabled. If Windows blocks a preview, use the official client.
+The repository's default branch and the instructions below this section
+describe upstream Codex. They do not install this fork.
+
+Maintainer builds use .github/workflows/quota-release.yml on quota-v* tags.
+Extract the complete archive into a separate directory. Compare file hashes
+with SHA256SUMS using Get-FileHash. This detects corruption but cannot
+authenticate the publisher. Run .\codex.exe --version from that directory.
+To uninstall, close the preview and remove only that directory. Keep your
+shared Codex configuration, credentials and conversation history.
+
+## Upstream documentation
+
 <p align="center"><strong>Codex CLI</strong> is a coding agent from OpenAI that runs locally on your computer.
 <p align="center">
   <img src="https://github.com/openai/codex/blob/main/.github/codex-cli-splash.png" alt="Codex CLI splash" width="80%" />

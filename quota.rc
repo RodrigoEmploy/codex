@@ -1,0 +1,21 @@
+1 VERSIONINFO
+FILEVERSION 0,178,0,2
+PRODUCTVERSION 0,178,0,2
+FILEOS 0x40004
+FILETYPE 1
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "040904B0"
+  BEGIN
+   VALUE "ProductName", "Codex Quota\0"
+   VALUE "ProductVersion", "0.178.0.2\0"
+   VALUE "FileVersion", "0.178.0.2\0"
+   VALUE "FileDescription", "Codex Quota independent Windows build\0"
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x409, 1200
+ END
+END
