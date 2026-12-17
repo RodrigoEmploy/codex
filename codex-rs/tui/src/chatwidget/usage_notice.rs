@@ -184,13 +184,13 @@ impl UsageNoticeState {
     }
 }
 
-pub(super) fn warning_threshold(plan_type: Option<PlanType>, window_minutes: Option<i64>) -> i32 {
-    if matches!(plan_type, Some(PlanType::Plus | PlanType::Team))
-        && window_minutes.is_some_and(|minutes| {
-            is_approximate_window(minutes, /*expected_minutes*/ 5 * 60)
-        })
-    {
-        50
+// Modified by Codex Quota to mute advance warnings for two windows.
+pub(super) fn warning_threshold(_plan_type: Option<PlanType>, window_minutes: Option<i64>) -> i32 {
+    if window_minutes.is_some_and(|minutes| {
+        is_approximate_window(minutes, 5 * 60) || is_approximate_window(minutes, 7 * 24 * 60)
+    }) {
+        // Both history warnings and the composer compare percentages against this threshold.
+        i32::MAX
     } else {
         75
     }

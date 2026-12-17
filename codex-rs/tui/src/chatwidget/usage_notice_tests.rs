@@ -134,16 +134,18 @@ fn notice_emphasis_tracks_utilization_without_claiming_a_hard_stop() {
 }
 
 #[test]
-fn notice_uses_existing_plan_and_window_thresholds() {
+fn notice_mutes_five_hour_and_weekly_windows() {
     for (plan, minutes, used, visible) in [
         (Some(PlanType::Plus), Some(300), 49, false),
-        (Some(PlanType::Plus), Some(300), 50, true),
-        (Some(PlanType::Team), Some(285), 50, true),
+        (Some(PlanType::Plus), Some(300), 50, false),
+        (Some(PlanType::Team), Some(285), 50, false),
         (Some(PlanType::Plus), Some(1440), 50, false),
         (Some(PlanType::Plus), None, 50, false),
         (Some(PlanType::Pro), Some(300), 74, false),
-        (Some(PlanType::Pro), Some(300), 75, true),
-        (None, Some(300), 75, true),
+        (Some(PlanType::Pro), Some(300), 75, false),
+        (None, Some(300), 75, false),
+        (None, Some(10080), 99, false),
+        (None, Some(1440), 75, true),
     ] {
         let mut state = UsageNoticeState::default();
         let mut update = snapshot(used);

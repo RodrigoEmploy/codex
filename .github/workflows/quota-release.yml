@@ -1,0 +1,63 @@
+name: Codex Quota Windows preview
+on:
+  push:
+    tags: ["quota-v*"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 340
+    env:
+      CARGO_HOME: 'D:\c'
+      LIBSQLITE3_FLAGS: SQLITE_DISABLE_INTRINSIC
+      CARGO_PROFILE_RELEASE_LTO: "off"
+      CARGO_BUILD_JOBS: "2"
+      CARGO_NET_GIT_FETCH_WITH_CLI: "true"
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Check fork source
+        shell: bash
+        run: |
+          set -eu
+          git config --global core.longpaths true
+          grep -q '7 \* 24 \* 60' codex-rs/tui/src/chatwidget/usage_notice.rs
+          grep -q status_line_provider codex-rs/core/config.schema.json
+      - uses: dtolnay/rust-toolchain@d124f86f28ff42855784ff3319f48ac182c248f8
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: ./.github/actions/setup-rusty-v8
+        with:
+          target: x86_64-pc-windows-msvc
+      - uses: ./.github/actions/setup-msvc-env
+        with:
+          target: x86_64-pc-windows-msvc
+      - name: Build and check Windows binaries
+        working-directory: codex-rs
+        shell: pwsh
+        run: |
+          $names = 'codex','codex-app-server','codex-exec-server','codex-command-runner','codex-code-mode-host','codex-responses-api-proxy','codex-windows-sandbox-service','codex-windows-sandbox-setup'
+          $bins = foreach ($name in $names) { '--bin', $name }
+          rc.exe /nologo /fo quota.res ../quota.rc
+          if ($LASTEXITCODE) { throw 'Resource compilation failed' }
+          $env:RUSTFLAGS = "-C link-arg=/STACK:8388608 -C target-feature=+crt-static -C link-arg=$PWD/quota.res"
+          cargo build --release --locked --target x86_64-pc-windows-msvc @bins
+          if ($LASTEXITCODE) { throw 'Build failed' }
+          $out = New-Item -ItemType Directory "$env:GITHUB_WORKSPACE/dist"
+          foreach ($name in $names) { Copy-Item "target/x86_64-pc-windows-msvc/release/$name.exe" $out.FullName }
+          if ((& "$out/codex.exe" --version) -ne 'codex-cli 0.178.0') { throw 'Unexpected version' }
+          foreach ($file in Get-ChildItem "$out/*.exe") {
+            $v = $file.VersionInfo
+            if ($v.ProductName -cne 'Codex Quota' -or $v.ProductVersion -cne '0.178.0.1') { throw "Invalid metadata: $file" }
+          }
+          Copy-Item ../LICENSE,../NOTICE,../README.md,../CODE_SIGNING.md $out.FullName
+          git rev-parse HEAD | Set-Content "$out/SOURCE.txt" -Encoding ascii
+          $files = Get-ChildItem $out.FullName -File
+          $files | ForEach-Object { "$((Get-FileHash $_.FullName).Hash)  $($_.Name)" } | Set-Content "$out/SHA256SUMS" -Encoding ascii
+      - uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f
+        with:
+          name: codex-quota-windows
+          path: dist/
+          if-no-files-found: error
